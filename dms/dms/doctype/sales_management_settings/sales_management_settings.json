@@ -14,7 +14,7 @@
   "default_sales_payment_template",
   "advance_mode_of_payment",
   "payment_entry_default_print_format",
-  "payment_entry_default_print_format",
+  "attachment_required_for_sales_invoice",
   "section_break_bmfz",
   "dms_report_print_format"
  ],
@@ -82,26 +82,25 @@
    "options": "Mode of Payment"
   },
   {
-   "fieldname": "payment_entry_default_print_format",
-   "fieldtype": "Link",
-   "label": "Payment Entry Default Print Format",
-   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"Payment Entry\"]]",
-   "options": "Print Format"
-  },
-  {
    "description": "Print format for the Print Payment button on the sales portal. Empty: the Payment Entry default print format.",
    "fieldname": "payment_entry_default_print_format",
    "fieldtype": "Link",
    "label": "Payment Entry Default Print Format",
    "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"Payment Entry\"],[\"Print Format\",\"disabled\",\"=\",0]]",
    "options": "Print Format"
+  },
+  {
+   "default": "0",
+   "fieldname": "attachment_required_for_sales_invoice",
+   "fieldtype": "Check",
+   "label": "Attachment Required For Sales Invoice"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-03 15:00:00.000000",
+ "modified": "2026-12-08 09:27:03.074162",
  "modified_by": "Administrator",
  "module": "DMS",
  "name": "Sales Management Settings",

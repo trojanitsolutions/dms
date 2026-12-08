@@ -183,6 +183,7 @@ doc_events = {
 	},
 	"Sales Invoice": {
 		"before_insert": "dms.automation.si_duplicate_guard.validate_duplicate_si",
+		"before_submit": "dms.automation.si_attachment_guard.validate_attachment",
 	},
 }
 

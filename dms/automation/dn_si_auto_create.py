@@ -1,6 +1,8 @@
 import frappe
 from frappe.utils import flt, getdate, nowdate
 
+from dms.automation.si_attachment_guard import attachment_required
+
 
 def create_draft_si_from_so(so_doc, method=None):
 	"""Sales Order.on_submit → create a Draft SI with qty=0 for all items."""
@@ -112,7 +114,9 @@ def _sync_si_for_so(so_name):
 	si.flags.ignore_permissions = True
 	si.save()
 
-	if fully_delivered:
+	if fully_delivered and attachment_required():
+		frappe.logger().info(f"DMS: SI {si.name} updated, not submitted (attachment required) for SO {so_name}")
+	elif fully_delivered:
 		si.flags.ignore_permissions = True
 		si.submit()
 		frappe.logger().info(f"DMS: SI {si.name} submitted (full delivery) for SO {so_name}")

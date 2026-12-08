@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 
 from dms.automation.dn_si_auto_create import bump_stale_due_date
+from dms.automation.si_attachment_guard import attachment_required
 
 
 def _require_delivery_partner():
@@ -305,6 +306,9 @@ def _sync_invoice_qty(dn_doc):
 	for row in si_items:
 		si_map.setdefault(row.parent, []).append(row)
 
+	# Attachment required: update quantities only; the SI is submitted by hand.
+	submit_si = not attachment_required()
+
 	for si_name, rows in si_map.items():
 		si = frappe.get_doc("Sales Invoice", si_name)
 		changed = False
@@ -318,4 +322,5 @@ def _sync_invoice_qty(dn_doc):
 			si.run_method("calculate_taxes_and_totals")
 			bump_stale_due_date(si)
 			si.save(ignore_permissions=True)
-		si.submit()
+		if submit_si:
+			si.submit()

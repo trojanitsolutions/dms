@@ -119,8 +119,6 @@ function renderItems() {
 			</div>
 			<div class="item-right">
 				${deliveredField}
-				<div class="item-col"><span class="item-col-label">Rate</span>${item.rate.toFixed(2)}</div>
-				<div class="item-col item-amount"><span class="item-col-label">Amount</span>${amount.toFixed(2)}</div>
 			</div>
 		</div>`;
 	}).join('');
