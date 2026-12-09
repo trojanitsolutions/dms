@@ -275,7 +275,9 @@ def get_customer_invoice_balance_print(filters=None):
 		"html": template["html"],
 		"css": template["css"],
 		"data": data,
-		"statement_details": get_statement_details(filters.get("company"), filters.get("customer")),
+		"statement_details": get_statement_details(
+			filters.get("company"), filters.get("customer"), filters.get("customer_address")
+		),
 	}
 
 

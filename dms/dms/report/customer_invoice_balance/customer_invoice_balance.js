@@ -115,6 +115,7 @@ function load_statement_details(report) {
 			{
 				company: report.get_filter_value("company"),
 				customer: report.get_filter_value("customer"),
+				customer_address: report.get_filter_value("customer_address"),
 			}
 		)
 		.then((details) => (report.statement_details = details));

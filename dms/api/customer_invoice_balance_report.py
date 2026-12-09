@@ -90,7 +90,7 @@ def get_print_data(filters=None):
 	if selected:
 		data = [row for row in data if row.get("invoice") in selected]
 		set_cumulative_balance(data)
-	details = get_statement_details(clean.get("company"), clean.get("customer"))
+	details = get_statement_details(clean.get("company"), clean.get("customer"), clean.get("customer_address"))
 	company = details.get("company") or {}
 	if company.get("logo"):
 		company["logo"] = _logo_data_uri(company.get("name")) or company["logo"]
@@ -183,7 +183,7 @@ def _export_pdf(clean, columns, data, totals):
 			"company": company or "",
 			"period": period,
 			"generated": formatdate(today()),
-			"customer": get_customer_details(clean.get("customer")),
+			"customer": get_customer_details(clean.get("customer"), clean.get("customer_address")),
 			"cards": cards,
 			"columns": columns,
 			"numeric": numeric,

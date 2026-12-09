@@ -230,13 +230,15 @@ def get_currency(company: str | None) -> str | None:
 
 
 @frappe.whitelist()
-def get_statement_details(company: str | None = None, customer: str | None = None) -> dict:
+def get_statement_details(
+	company: str | None = None, customer: str | None = None, customer_address: str | None = None
+) -> dict:
 	"""Return the company and customer details for the Statement of Account print format."""
 	frappe.has_permission("Sales Invoice", "read", throw=True)
 	company = company or frappe.defaults.get_user_default("Company")
 	return {
 		"company": get_company_details(company),
-		"customer": get_customer_details(customer),
+		"customer": get_customer_details(customer, customer_address),
 		"currency": get_currency(company),
 	}
 
@@ -257,17 +259,32 @@ def get_company_details(company: str | None) -> dict:
 	}
 
 
-def get_customer_details(customer: str | None) -> dict:
+def get_customer_details(customer: str | None, customer_address: str | None = None) -> dict:
+	"""Return the customer's name, phone and address. Use the picked address, else the default one."""
+	# With only an address picked, show the customer that the address belongs to.
+	customer = customer or get_address_customer(customer_address)
 	if not customer:
 		return {}
 	values = frappe.db.get_value("Customer", customer, ["customer_name", "mobile_no"], as_dict=True)
-	address = get_address(get_default_address("Customer", customer))
+	address = get_address(customer_address or get_default_address("Customer", customer))
 	return {
 		"id": customer,
 		"name": values.customer_name or customer,
 		"phone": values.mobile_no or address.get("phone"),
 		"address": ", ".join(filter(None, [address.get("line"), address.get("city_line")])),
 	}
+
+
+def get_address_customer(address: str | None) -> str | None:
+	"""Return the first Customer that the address is linked to."""
+	if not address:
+		return None
+	return frappe.db.get_value(
+		"Dynamic Link",
+		{"parenttype": "Address", "parent": address, "link_doctype": "Customer"},
+		"link_name",
+		order_by="idx asc",
+	)
 
 
 def get_address(name: str | None) -> dict:
