@@ -1,6 +1,6 @@
 /* Sales Invoices. Which invoices appear (draft or submitted, all or only the
  * user's own) is decided server side by Sales Management Settings.
- * Submitted invoices can be returned (shared popup in sales_return.js). */
+ * Submitted invoices can be returned on the /sales-return page. */
 function csrf(){const m=document.cookie.match(/X-Frappe-CSRF-Token=([^;]+)/);return m?decodeURIComponent(m[1]):'fetch'}
 async function get(method,args={}){
 	const p=new URLSearchParams(args);
@@ -161,10 +161,9 @@ function returnAction(inv){
 	return `${tag}<button type="button" class="invoice-return-btn" data-return="${esc(inv.name)}">Return</button>`;
 }
 
-// Return popup lives in /assets/dms/js/sales_return.js (shared with the dashboard).
 listEl.addEventListener('click',e=>{
 	const btn=e.target.closest('[data-return]');
-	if(btn&&window.SalesReturn)SalesReturn.open(btn.dataset.return,{onDone:resetAndReload});
+	if(btn)location.href='/sales-return?invoice='+encodeURIComponent(btn.dataset.return);
 });
 
 /* ── Invoices / Returns tabs ──────────────────────────── */
@@ -192,7 +191,7 @@ document.querySelector('.inv-tabs')?.addEventListener('click',e=>{
 setKind(state.kind);
 // Returns tab: start a return by searching the invoice first.
 document.getElementById('new-return-btn')?.addEventListener('click',()=>{
-	if(window.SalesReturn)SalesReturn.pick({onDone:resetAndReload});
+	location.href='/sales-return';
 });
 
 let searchTimer;

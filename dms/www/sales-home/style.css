@@ -136,8 +136,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .btn-logout-confirm{flex:1;padding:14px;background:var(--color-primary);color:var(--color-bg-surface);border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;min-height:52px}
 .btn-logout-confirm:hover{background:var(--color-primary-dark)}
 
-/* Sales Return quick action is a <button>; match the <a> items */
-button.quick-item{font:inherit;color:inherit;width:100%}
+/* ── Short screens (small PCs): tighter spacing, so more fits without scrolling ── */
+@media(min-width:768px) and (max-height:700px){
+  .main>.topbar{padding-top:20px}
+  .main>.content{padding-top:14px;padding-bottom:20px}
+  .page-greeting{font-size:24px}
+  .main .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .stat-card{padding:12px 16px}
+  .stat-label{margin-bottom:4px}
+  .main .stat-value{font-size:20px}
+  .section-header{padding:10px 16px}
+  .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+  .quick-item{min-height:76px;padding:8px 4px;gap:6px}
+  .quick-label{font-size:12px;text-align:center}
+}
 
 /* Print Payment button (dms/public/js/payment_print.js) */
 .activity-item .pe-print-btn{flex:none;align-self:center}

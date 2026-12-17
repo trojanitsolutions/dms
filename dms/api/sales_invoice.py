@@ -308,6 +308,7 @@ def get_return_items(invoice: str):
 			}
 			for row in return_doc.items
 		],
+		"discount_rate": _invoice_discount_rate(invoice),
 		"returns": _existing_returns(invoice),
 	}
 
@@ -350,10 +351,27 @@ def create_sales_return(invoice: str, items):
 	return_doc.items = kept
 	for idx, row in enumerate(kept, 1):
 		row.idx = idx
+	_scale_discount(return_doc)
 	return_doc.run_method("calculate_taxes_and_totals")
 	_scale_pos_refund(return_doc)
 	return_doc.insert()
 	return {"name": return_doc.name}
+
+
+def _invoice_discount_rate(invoice):
+	"""Invoice-level discount per 1.00 of item value on the original invoice."""
+	original = frappe.db.get_value("Sales Invoice", invoice, ["total", "discount_amount"], as_dict=True)
+	return flt(original.discount_amount) / flt(original.total) if flt(original.total) else 0
+
+
+def _scale_discount(return_doc):
+	"""ERPNext copies the full invoice discount onto every return. Keep only the share
+	of the returned items. Percentage discounts are recalculated by ERPNext itself."""
+	if not return_doc.discount_amount or return_doc.additional_discount_percentage:
+		return
+	returned = sum(abs(flt(row.qty)) * flt(row.rate) for row in return_doc.items)
+	rate = _invoice_discount_rate(return_doc.return_against)
+	return_doc.discount_amount = -flt(returned * rate, return_doc.precision("discount_amount"))
 
 
 def _scale_pos_refund(return_doc):

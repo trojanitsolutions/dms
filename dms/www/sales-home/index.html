@@ -4,15 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard — Luxury Stationery Field Sales</title>
-<link rel="stylesheet" href="/sales-home/style.css?v=r1">
+<link rel="stylesheet" href="/sales-home/style.css?v=r2">
 <link rel="stylesheet" href="/sales-ui.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
 <link rel="stylesheet" href="/sales-glass.css?v=g8">
 <link rel="stylesheet" href="/sales-mobile.css?v=1">
-<link rel="stylesheet" href="/sales-sidebar-collapse.css?v=1">
+<link rel="stylesheet" href="/sales-sidebar-collapse.css?v=2">
 <link rel="stylesheet" href="/sales-bottom-nav.css?v=1">
 <script src="/sales-sidebar-collapse.js?v=1"></script>
-<link rel="stylesheet" href="/assets/dms/css/sales_return.css?v=r4">
 </head>
 <body>
 
@@ -170,10 +168,10 @@
             <div class="quick-label">Product Catalog</div>
           </a>
           {% if can_return %}
-          <button type="button" class="quick-item" id="quick-return">
+          <a href="/sales-return" class="quick-item">
             <div class="quick-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.707 3.293a1 1 0 010 1.414L5.414 7H11a7 7 0 017 7v2a1 1 0 11-2 0v-2a5 5 0 00-5-5H5.414l2.293 2.293a1 1 0 11-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div>
             <div class="quick-label">Sales Return</div>
-          </button>
+          </a>
           {% endif %}
         </div>
       </div>
@@ -229,11 +227,8 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
-<script src="/assets/dms/js/glass_datepicker.js?v=d5"></script>
-<script src="/assets/dms/js/sales_return.js?v=r4"></script>
 <script src="/assets/dms/js/payment_print.js?v=p1"></script>
-<script src="/sales-home/script.js?v=r1"></script>
+<script src="/sales-home/script.js?v=r2"></script>
 <script src="/assets/dms/js/quotation_party_modal.js?v=glass2"></script>
 <script src="/assets/dms/js/order_notifications.js?v=n3"></script>
 </body>

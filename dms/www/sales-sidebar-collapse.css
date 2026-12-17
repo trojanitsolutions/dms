@@ -18,3 +18,21 @@
   html.sidebar-collapsed .user-row{background:transparent;padding:8px 0}
   html.sidebar-collapsed .brand-logo-container{padding:4px;background:transparent;box-shadow:none}
 }
+
+/* ── Fit the visible screen (tablet + desktop) ────────────
+ * 100vh is taller than the screen when a browser bar is showing, so use 100dvh.
+ * On short screens the menu scrolls instead of squashing, and the user row stays in view.
+ * The order and quotation builders have no .main and size themselves. */
+@media(min-width:768px){
+  body:has(>.main){height:100dvh}
+  .sidebar{height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.25) transparent}
+  .sidebar>*{flex-shrink:0}
+  .sidebar-footer{position:sticky;bottom:0;z-index:1;margin-bottom:0;background:#f6f8fe}
+}
+@media(min-width:768px) and (max-height:700px){
+  .sidebar .sidebar-brand{padding-top:8px;padding-bottom:8px;gap:6px}
+  .sidebar .brand-text{display:none}
+  .sidebar .nav-section{padding-top:8px}
+  .sidebar .nav-link,.sidebar .nav-link.active{margin-top:1px;margin-bottom:1px;padding-top:6px;padding-bottom:6px}
+  .sidebar .sidebar-footer{padding-top:6px;padding-bottom:6px}
+}
