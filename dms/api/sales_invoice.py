@@ -17,7 +17,7 @@ DOCSTATUS_BY_MODE = {"Draft": 0, "Submitted": 1, "All": ["in", [0, 1]]}
 
 
 @frappe.whitelist(methods=["GET"])
-def get_sales_invoices(kind: str = "invoices", search: str = "", invoice_id: str = "", customer: str = "", sales_order: str = "", submitted_only: int = 0, posting_date: str = "", from_date: str = "", to_date: str = "", status: str = "", limit_start: int = 0, limit_page_length: int = 20):
+def get_sales_invoices(kind: str = "invoices", search: str = "", invoice_id: str = "", customer: str = "", sales_order: str = "", submitted_only: int = 0, posting_date: str = "", from_date: str = "", to_date: str = "", status: str = "", limit_start: int = 0, limit_page_length: int = 20, item: str = "", exact: int = 0):
 	"""List Sales Invoices for the sales portal.
 
 	kind="invoices": normal invoices, limited by Sales Management Settings.
@@ -27,7 +27,8 @@ def get_sales_invoices(kind: str = "invoices", search: str = "", invoice_id: str
 	mode, where returns are not allowed.
 	from_date/to_date: a posting date range; when either is set, posting_date is ignored.
 	search: one box matching invoice no., customer, or a billed Sales Order (return picker).
-	invoice_id / customer / sales_order: separate search fields; all filled ones must match.
+	invoice_id / customer / sales_order / item: separate search fields; all filled ones must match.
+	exact=1: customer and item are IDs picked from a list, so they match in full, not in part.
 	On returns, invoice_id also matches the original invoice (return_against).
 	"""
 	_require_permission("read")
@@ -58,7 +59,7 @@ def get_sales_invoices(kind: str = "invoices", search: str = "", invoice_id: str
 	# Separate search fields. Each adds its own AND condition, so use list filters
 	# (a dict can hold only one condition on "name").
 	filters = [[field, *(cond if isinstance(cond, list) else ["=", cond])] for field, cond in filters.items()]
-	field_matches = _search_field_names(returns, invoice_id.strip(), customer.strip(), sales_order.strip())
+	field_matches = _search_field_names(returns, invoice_id.strip(), customer.strip(), sales_order.strip(), item.strip(), cint(exact))
 	if field_matches is not None:
 		if not field_matches:
 			return {"invoices": [], "has_more": False, "based_on": based_on, "kind": "returns" if returns else "invoices"}
@@ -99,21 +100,13 @@ def get_sales_invoices(kind: str = "invoices", search: str = "", invoice_id: str
 
 
 @frappe.whitelist(methods=["GET"])
-def search_invoice_customers(txt: str = "", kind: str = "invoices"):
+def search_invoice_customers(txt: str = "", kind: str = "invoices", submitted_only: int = 0):
 	"""Customer suggestions (ID and name) for the Customer search field.
 	Only customers on invoices the user can see in the given tab."""
 	_require_permission("read")
-	returns = kind == "returns"
-	based_on, show = _invoice_settings()
-	filters = {
-		"is_return": 1 if returns else 0,
-		"docstatus": ["in", [0, 1]] if returns else DOCSTATUS_BY_MODE[based_on],
-	}
-	visible = _individual_invoice_names(show)
-	if visible is not None:
-		if not visible:
-			return []
-		filters["name"] = ["in", visible]
+	filters = _suggestion_filters(kind, submitted_only)
+	if filters is None:
+		return []
 	txt = txt.strip()
 	or_filters = [["customer", "like", f"%{txt}%"], ["customer_name", "like", f"%{txt}%"]] if txt else None
 	return frappe.get_list(
@@ -127,10 +120,57 @@ def search_invoice_customers(txt: str = "", kind: str = "invoices"):
 	)
 
 
-def _search_field_names(returns, invoice_id, customer, sales_order):
+@frappe.whitelist(methods=["GET"])
+def search_invoice_items(txt: str = "", kind: str = "invoices", customer: str = "", submitted_only: int = 0):
+	"""Item suggestions (code and name) for the Item search field.
+	Only items on invoices the user can see in the given tab; customer (an ID) narrows them."""
+	_require_permission("read")
+	filters = _suggestion_filters(kind, submitted_only)
+	if filters is None:
+		return []
+	if customer:
+		filters["customer"] = customer
+	txt = txt.strip()
+	or_filters = [
+		["Sales Invoice Item", "item_code", "like", f"%{txt}%"],
+		["Sales Invoice Item", "item_name", "like", f"%{txt}%"],
+	] if txt else None
+	return frappe.get_list(
+		"Sales Invoice",
+		filters=filters,
+		or_filters=or_filters,
+		fields=["items.item_code", "items.item_name"],
+		group_by="items.item_code, items.item_name",
+		order_by="items.item_name asc",
+		limit_page_length=20,
+	)
+
+
+def _suggestion_filters(kind, submitted_only):
+	"""Filters for the invoices the user can see in the given tab, or None when there are none."""
+	returns = kind == "returns"
+	based_on, show = _invoice_settings()
+	if returns:
+		docstatus = ["in", [0, 1]]
+	elif cint(submitted_only):
+		if based_on == "Draft":
+			return None
+		docstatus = 1
+	else:
+		docstatus = DOCSTATUS_BY_MODE[based_on]
+	filters = {"is_return": 1 if returns else 0, "docstatus": docstatus}
+	visible = _individual_invoice_names(show)
+	if visible is not None:
+		if not visible:
+			return None
+		filters["name"] = ["in", visible]
+	return filters
+
+
+def _search_field_names(returns, invoice_id, customer, sales_order, item="", exact=False):
 	"""Name lists for the filled search fields (each must match), or None when all are empty.
 	Returns [] when a field matches nothing, so the caller can stop early."""
-	if not (invoice_id or customer or sales_order):
+	if not (invoice_id or customer or sales_order or item):
 		return None
 	base = {"is_return": 1 if returns else 0}
 	lists = []
@@ -140,10 +180,14 @@ def _search_field_names(returns, invoice_id, customer, sales_order):
 			match.append(["return_against", "like", f"%{invoice_id}%"])
 		lists.append(frappe.get_all("Sales Invoice", filters=base, or_filters=match, pluck="name"))
 	if customer:
-		match = [["customer", "like", f"%{customer}%"], ["customer_name", "like", f"%{customer}%"]]
+		match = [["customer", "=", customer]] if exact else [
+			["customer", "like", f"%{customer}%"], ["customer_name", "like", f"%{customer}%"],
+		]
 		lists.append(frappe.get_all("Sales Invoice", filters=base, or_filters=match, pluck="name"))
 	if sales_order:
 		lists.append(_invoices_with_order_like(sales_order))
+	if item:
+		lists.append(_invoices_with_item(item, exact))
 	return [] if any(not names for names in lists) else lists
 
 
@@ -167,6 +211,19 @@ def _invoices_with_order_like(search):
 		frappe.qb.from_(si_item)
 		.select(si_item.parent).distinct()
 		.where((si_item.parenttype == "Sales Invoice") & si_item.sales_order.like(f"%{search}%"))
+	).run(pluck=True)
+
+
+def _invoices_with_item(item, exact):
+	"""Sales Invoices with a row for the item: its exact code, or part of its code or name."""
+	si_item = frappe.qb.DocType("Sales Invoice Item")
+	match = si_item.item_code == item if exact else (
+		si_item.item_code.like(f"%{item}%") | si_item.item_name.like(f"%{item}%")
+	)
+	return (
+		frappe.qb.from_(si_item)
+		.select(si_item.parent).distinct()
+		.where((si_item.parenttype == "Sales Invoice") & match)
 	).run(pluck=True)
 
 

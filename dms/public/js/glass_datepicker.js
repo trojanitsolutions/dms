@@ -160,9 +160,15 @@
   // flatpickr also writes .value itself; only push values it does not already hold.
   function syncValue(fp, v) {
     const current = fp.selectedDates[0] ? fp.formatDate(fp.selectedDates[0], 'Y-m-d') : '';
-    if ((v || '') === current) return;
-    if (v) fp.setDate(v, false);
-    else fp.clear(false);
+    if (fp._syncing || (v || '') === current) return;
+    // clear() sets .value before it drops the old date, which would call this again without end.
+    fp._syncing = true;
+    try {
+      if (v) fp.setDate(v, false);
+      else fp.clear(false);
+    } finally {
+      fp._syncing = false;
+    }
   }
 
   window.GlassDatepicker = { init };

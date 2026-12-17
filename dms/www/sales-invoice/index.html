@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sales Invoices — Luxury Stationery Field Sales</title>
-<link rel="stylesheet" href="/sales-invoice/style.css?v=i8">
-<link rel="stylesheet" href="/assets/dms/css/sales_return.css?v=r3">
+<link rel="stylesheet" href="/sales-invoice/style.css?v=i9">
+<link rel="stylesheet" href="/assets/dms/css/sales_return.css?v=r4">
 <link rel="stylesheet" href="/sales-ui.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
 <link rel="stylesheet" href="/sales-glass.css?v=g6">
@@ -100,6 +100,12 @@
 				<input type="search" id="search-customer" data-search-field placeholder="Customer name or ID" aria-label="Customer"
 					autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="customer-suggest">
 				<div class="suggest-list" id="customer-suggest" role="listbox" hidden></div>
+			</div>
+			<div class="search-bar">
+				<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+				<input type="search" id="search-item" data-search-field placeholder="Item name or code" aria-label="Item"
+					autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="item-suggest">
+				<div class="suggest-list" id="item-suggest" role="listbox" hidden></div>
 			</div>
 			<div class="search-bar">
 				<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
@@ -208,9 +214,9 @@
 <script src="/sales-bottom-nav.js?v=1"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
-<script src="/assets/dms/js/glass_datepicker.js?v=d4"></script>
-<script src="/assets/dms/js/sales_return.js?v=r3"></script>
-<script src="/sales-invoice/script.js?v=i12"></script>
+<script src="/assets/dms/js/glass_datepicker.js?v=d5"></script>
+<script src="/assets/dms/js/sales_return.js?v=r4"></script>
+<script src="/sales-invoice/script.js?v=i13"></script>
 <script>
 (function(){
   var btn=document.getElementById('sidebar-toggle');

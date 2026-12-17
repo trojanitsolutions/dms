@@ -1,7 +1,7 @@
 /*
  * Sales portal — Sales Return popup (shared by /sales-home and /sales-invoice).
  *
- *   SalesReturn.pick({onDone})          search a submitted invoice, then return items
+ *   SalesReturn.pick({onDone})          find a submitted invoice (customer, item, date), then return items
  *   SalesReturn.open(invoice, {onDone}) return items of a known invoice
  *
  * The return is saved as a draft credit note by dms.api.sales_invoice.create_sales_return;
@@ -10,8 +10,9 @@
 (function () {
   const API = 'dms.api.sales_invoice.';
   const SEARCH_DELAY = 300;
+  const PAGE_SIZE = 20;
   const ret = { invoice: null, items: [], busy: false, onDone: null, fromPicker: false, data: null, confirmReturns: false };
-  let modal, searchTimer, searchSeq = 0, toastTimer;
+  let modal, searchTimer, searchSeq = 0, toastTimer, customerPicker, itemPicker;
 
   /* ── HTTP ─────────────────────────────────────────────── */
   function csrf() {
@@ -47,6 +48,7 @@
   /* ── Formatting ───────────────────────────────────────── */
   function stripHtml(html) { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
   function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
   function fmt(n) {
     return 'QAR ' + Number(n || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
@@ -73,7 +75,23 @@
           <button type="button" class="ret-close" data-close aria-label="Close">&times;</button>
         </div>
         <div class="ret-search-wrap" data-search-wrap hidden>
-          <input type="search" class="ret-search" data-search placeholder="Search invoice no. or customer" autocomplete="off">
+          <div class="ret-field">
+            <input type="search" class="ret-search" data-customer placeholder="Customer" aria-label="Customer" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ret-customer-list">
+            <div class="ret-suggest" id="ret-customer-list" role="listbox" hidden></div>
+          </div>
+          <div class="ret-field">
+            <input type="search" class="ret-search" data-item placeholder="Item" aria-label="Item" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ret-item-list">
+            <div class="ret-suggest" id="ret-item-list" role="listbox" hidden></div>
+          </div>
+          <label class="ret-field ret-date">From Date
+            <input type="date" class="ret-search" data-from placeholder="Any date"></label>
+          <label class="ret-field ret-date">To Date
+            <input type="date" class="ret-search" data-to placeholder="Any date"></label>
+          <input type="search" class="ret-search ret-wide" data-search placeholder="Invoice or Sales Order no."
+            aria-label="Invoice or Sales Order no." autocomplete="off">
+          <button type="button" class="ret-clear ret-wide" data-clear hidden>Clear filters</button>
         </div>
         <div class="ret-body" data-body></div>
         <div class="ret-error" data-error hidden></div>
@@ -96,16 +114,30 @@
     modal.addEventListener('click', (e) => {
       if (e.target === modal || e.target.closest('[data-close]')) return close();
       if (e.target.closest('[data-back]')) return showPicker();
+      if (e.target.closest('[data-clear]')) { clearFilters(); return searchInvoices(); }
+      const more = e.target.closest('[data-more]');
+      if (more) return searchInvoices(Number(more.dataset.more));
       const row = e.target.closest('[data-pick]');
       if (row) openItems(row.dataset.pick, true);
     });
     q('[data-body]').addEventListener('input', (e) => { if (e.target.matches('input[data-idx]')) updateTotal(); });
-    q('[data-search]').addEventListener('input', (e) => {
+    q('[data-search]').addEventListener('input', () => {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => searchInvoices(e.target.value.trim()), SEARCH_DELAY);
+      searchTimer = setTimeout(() => searchInvoices(), SEARCH_DELAY);
     });
+    ['[data-from]', '[data-to]'].forEach((sel) => q(sel).addEventListener('change', () => searchInvoices()));
+    createPickers();
+    window.GlassDatepicker?.init(modal);
     q('[data-submit]').addEventListener('click', submit);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) close(); });
+    // Capture phase: see an open suggestion list or calendar before it closes itself.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || modal.hidden) return;
+      if (modal.querySelector('.ret-suggest:not([hidden])')) {
+        e.preventDefault();
+        customerPicker.hide();
+        itemPicker.hide();
+      } else if (!document.querySelector('.flatpickr-calendar.open')) close();
+    }, true);
   }
 
   function q(sel) { return modal.querySelector(sel); }
@@ -116,6 +148,7 @@
   function close() {
     modal.hidden = true;
     ret.invoice = null;
+    clearTimeout(searchTimer);
     searchSeq++;
   }
 
@@ -131,7 +164,7 @@
   function pick(opts = {}) {
     ensureModal();
     ret.onDone = opts.onDone || null;
-    q('[data-search]').value = '';
+    clearFilters();
     modal.hidden = false;
     showPicker();
     q('[data-search]').focus();
@@ -146,34 +179,160 @@
     q('[data-search-wrap]').hidden = false;
     q('[data-foot]').hidden = true;
     showError('');
-    searchInvoices(q('[data-search]').value.trim());
+    searchInvoices();
   }
 
-  async function searchInvoices(search) {
+  function readFilters() {
+    return {
+      customer: customerPicker.value,
+      item: itemPicker.value,
+      from_date: q('[data-from]').value,
+      to_date: q('[data-to]').value,
+      search: q('[data-search]').value.trim(),
+    };
+  }
+
+  function clearFilters() {
+    clearTimeout(searchTimer);
+    customerPicker.clear();
+    itemPicker.clear();
+    ['[data-from]', '[data-to]', '[data-search]'].forEach((sel) => { q(sel).value = ''; });
+  }
+
+  // offset > 0 adds the next page under the rows already shown.
+  async function searchInvoices(offset = 0) {
+    clearTimeout(searchTimer);
     const seq = ++searchSeq;
     const body = q('[data-body]');
-    body.innerHTML = '<div class="ret-empty">Loading invoices…</div>';
+    const filters = readFilters();
+    const filtered = Object.values(filters).some(Boolean);
+    q('[data-clear]').hidden = !filtered;
+    const more = q('[data-more]');
+    if (offset && more) { more.disabled = true; more.textContent = 'Loading…'; }
+    else body.innerHTML = '<div class="ret-empty">Loading invoices…</div>';
     let res;
     try {
-      res = await call('get_sales_invoices', { kind: 'invoices', submitted_only: 1, search, limit_page_length: 20 });
+      res = await call('get_sales_invoices', {
+        ...filters, kind: 'invoices', submitted_only: 1, exact: 1, limit_start: offset, limit_page_length: PAGE_SIZE,
+      });
     } catch (e) {
-      if (seq === searchSeq) { body.innerHTML = ''; showError(e.message); }
+      if (seq !== searchSeq) return;
+      if (offset && more) { more.disabled = false; more.textContent = 'Show more'; }
+      else body.innerHTML = '';
+      showError(e.message);
       return;
     }
     if (seq !== searchSeq || ret.invoice) return;
     showError('');
-    const rows = res.invoices || [];
-    body.innerHTML = rows.length
-      ? rows.map(pickRow).join('')
-      : `<div class="ret-empty">${search ? `No submitted invoices match "${esc(search)}".` : 'No submitted invoices to return.'}</div>`;
+    const rows = (res.invoices || []).map((inv) => pickRow(inv, filters.item)).join('');
+    const moreBtn = res.has_more
+      ? `<button type="button" class="ret-btn ret-more" data-more="${offset + PAGE_SIZE}">Show more</button>` : '';
+    if (offset) {
+      more?.remove();
+      body.insertAdjacentHTML('beforeend', rows + moreBtn);
+    } else {
+      body.innerHTML = rows ? rows + moreBtn
+        : `<div class="ret-empty">${filtered ? 'No submitted invoices match these filters.' : 'No submitted invoices to return.'}</div>`;
+    }
   }
 
-  function pickRow(inv) {
+  /* Suggestion field. Only a picked row sets .value (an ID); editing the text unsets it.
+   * load(text) returns [{id, name}]; onChange runs when the picked value changes. */
+  function createPicker(input, { load, onChange }) {
+    const list = input.parentElement.querySelector('.ret-suggest');
+    const picker = { value: '', clear, hide };
+    let timer, seq = 0, active = -1;
+
+    function hide() {
+      clearTimeout(timer);
+      seq++;
+      active = -1;
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+    function clear() { picker.value = ''; input.value = ''; hide(); }
+
+    async function suggest() {
+      const mine = ++seq;
+      let rows;
+      try { rows = await load(picker.value ? '' : input.value.trim()); } catch (e) { rows = null; }
+      if (mine !== seq || document.activeElement !== input) return;
+      active = -1;
+      if (!rows) list.innerHTML = '<div class="ret-suggest-empty">Could not load the list</div>';
+      else if (!rows.length) list.innerHTML = '<div class="ret-suggest-empty">No matches</div>';
+      else {
+        list.innerHTML = rows.map((r, i) => `<button type="button" tabindex="-1" class="ret-suggest-row" role="option"
+          id="${list.id}-${i}" data-id="${escAttr(r.id)}" data-name="${escAttr(r.name)}">
+          <span class="ret-item-code">${esc(r.name)}</span><span class="ret-item-name">${esc(r.id)}</span></button>`).join('');
+      }
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function choose(row) {
+      picker.value = row.dataset.id;
+      input.value = row.dataset.name;
+      hide();
+      onChange();
+    }
+
+    function move(step) {
+      const rows = [...list.querySelectorAll('.ret-suggest-row')];
+      if (!rows.length) return;
+      active = active < 0 && step < 0 ? rows.length - 1 : (active + step + rows.length) % rows.length;
+      rows.forEach((r, i) => r.classList.toggle('active', i === active));
+      rows[active].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', rows[active].id);
+    }
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(suggest, SEARCH_DELAY);
+      if (picker.value) { picker.value = ''; onChange(); }
+    });
+    input.addEventListener('focus', suggest);
+    // Text that was typed but not picked does not filter, so do not leave it there.
+    input.addEventListener('blur', () => { hide(); if (!picker.value) input.value = ''; });
+    input.addEventListener('keydown', (e) => {
+      if (list.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(list.querySelectorAll('.ret-suggest-row')[active]); }
+    });
+    // mousedown keeps focus on the input until the pick is made
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => {
+      const row = e.target.closest('.ret-suggest-row');
+      if (row) choose(row);
+    });
+    return picker;
+  }
+
+  function createPickers() {
+    customerPicker = createPicker(q('[data-customer]'), {
+      load: async (txt) => (await call('search_invoice_customers', { txt, submitted_only: 1 }) || [])
+        .map((c) => ({ id: c.customer, name: c.customer_name || c.customer })),
+      // Item suggestions depend on the customer.
+      onChange: () => { itemPicker.clear(); searchInvoices(); },
+    });
+    itemPicker = createPicker(q('[data-item]'), {
+      load: async (txt) => (await call('search_invoice_items', { txt, customer: customerPicker.value, submitted_only: 1 }) || [])
+        .map((it) => ({ id: it.item_code, name: it.item_name || it.item_code })),
+      onChange: () => searchInvoices(),
+    });
+  }
+
+  // item: the chosen item code; its sold qty and rate are shown on the row.
+  function pickRow(inv, item) {
+    const sold = item ? (inv.items || []).filter((it) => it.item_code === item)
+      .map((it) => `<span class="ret-pick-item">${esc(it.item_code)} · ${esc(it.qty)} ${esc(it.uom || '')} × ${fmt(it.rate)}</span>`).join('') : '';
     const tag = inv.has_returns ? '<span class="ret-pick-tag">Has returns</span>' : '';
     return `<button type="button" class="ret-pick-row" data-pick="${esc(inv.name)}">
       <span class="ret-pick-main">
         <span class="ret-item-code">${esc(inv.name)}</span>
-        <span class="ret-item-name">${esc(inv.customer_name || inv.customer)} · ${fmtDate(inv.posting_date)}</span>
+        <span class="ret-item-name">${fmtDate(inv.posting_date)} · ${esc(inv.customer_name || inv.customer)}</span>
+        ${sold}
       </span>
       <span class="ret-pick-side">${tag}<span class="ret-line">${fmt(docTotal(inv))}</span></span>
     </button>`;
@@ -190,6 +349,7 @@
 
   async function openItems(invoice, fromPicker) {
     Object.assign(ret, { invoice, items: [], busy: false, fromPicker, data: null, confirmReturns: false });
+    clearTimeout(searchTimer);
     searchSeq++;
     setText('#ret-title', `Return ${invoice}`);
     setText('[data-sub]', '');

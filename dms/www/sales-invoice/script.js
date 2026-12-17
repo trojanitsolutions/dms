@@ -20,7 +20,7 @@ function fmtDate(dateStr){
 }
 
 const PAGE_SIZE=20;
-const state={kind:location.hash==='#returns'?'returns':'invoices',invoiceId:'',customer:'',salesOrder:'',postingDate:'',fromDate:'',toDate:'',status:'',offset:0,loading:false,hasMore:true,names:new Set(),seq:0,canReturn:false};
+const state={kind:location.hash==='#returns'?'returns':'invoices',invoiceId:'',customer:'',item:'',salesOrder:'',postingDate:'',fromDate:'',toDate:'',status:'',offset:0,loading:false,hasMore:true,names:new Set(),seq:0,canReturn:false};
 const listEl=document.getElementById('order-list');
 
 async function loadNextPage(){
@@ -31,7 +31,7 @@ async function loadNextPage(){
 	toggle('error-state',false);
 
 	const result=await get('dms.api.sales_invoice.get_sales_invoices',{
-		kind:state.kind,invoice_id:state.invoiceId,customer:state.customer,sales_order:state.salesOrder,posting_date:state.postingDate,
+		kind:state.kind,invoice_id:state.invoiceId,customer:state.customer,item:state.item,sales_order:state.salesOrder,posting_date:state.postingDate,
 		from_date:state.fromDate,to_date:state.toDate,status:state.status,
 		limit_start:state.offset,limit_page_length:PAGE_SIZE,
 	}).catch(()=>null);
@@ -76,7 +76,7 @@ function updateCountAndEmpty(){
 	const empty=document.getElementById('empty-state');
 	const none=state.names.size===0;
 	const noun=state.kind==='returns'?'returns':'invoices';
-	const searching=state.invoiceId||state.customer||state.salesOrder;
+	const searching=state.invoiceId||state.customer||state.item||state.salesOrder;
 	empty.textContent=searching?`No ${noun} match your search.`:`No ${noun} found.`;
 	empty.hidden=!none;
 }
@@ -196,12 +196,13 @@ document.getElementById('new-return-btn')?.addEventListener('click',()=>{
 });
 
 let searchTimer;
-// Three separate search fields; every filled one must match.
+// Separate search fields; every filled one must match.
 const searchInput=id=>document.getElementById(id)?.value.trim()||'';
 function applySearch(){
 	clearTimeout(searchTimer);
 	state.invoiceId=searchInput('search-invoice');
 	state.customer=searchInput('search-customer');
+	state.item=searchInput('search-item');
 	state.salesOrder=searchInput('search-order');
 	resetAndReload();
 }
@@ -210,56 +211,68 @@ document.querySelectorAll('[data-search-field]').forEach(input=>input.addEventLi
 	searchTimer=setTimeout(applySearch,350);
 }));
 
-/* ── Customer suggestions (name + ID) ─────────────────── */
-const custInput=document.getElementById('search-customer');
-const custList=document.getElementById('customer-suggest');
-let custTimer,custSeq=0,custActive=-1;
-function showSuggest(open){
-	custList.hidden=!open;
-	custInput.setAttribute('aria-expanded',open?'true':'false');
-	if(!open)custActive=-1;
-}
-async function loadSuggest(){
-	const seq=++custSeq;
-	const rows=await get('dms.api.sales_invoice.search_invoice_customers',{txt:custInput.value.trim(),kind:state.kind})||[];
-	if(seq!==custSeq||document.activeElement!==custInput)return;
-	custActive=-1;
-	custList.innerHTML=rows.length?rows.map((c,i)=>`<button type="button" class="suggest-row" role="option" id="cust-opt-${i}" data-customer="${esc(c.customer)}">
-		<span class="suggest-name">${esc(c.customer_name||c.customer)}</span>
-		<span class="suggest-id">${esc(c.customer)}</span>
-	</button>`).join(''):'<div class="suggest-empty">No matching customers</div>';
-	showSuggest(true);
-}
-function pickCustomer(id){
-	custInput.value=id;
-	showSuggest(false);
-	applySearch();
-}
-function moveActive(step){
-	const rows=[...custList.querySelectorAll('.suggest-row')];
-	if(!rows.length)return;
-	custActive=(custActive+step+rows.length)%rows.length;
-	rows.forEach((r,i)=>r.classList.toggle('active',i===custActive));
-	rows[custActive].scrollIntoView({block:'nearest'});
-	custInput.setAttribute('aria-activedescendant',rows[custActive].id);
-}
-if(custInput&&custList){
-	custInput.addEventListener('input',()=>{clearTimeout(custTimer);custTimer=setTimeout(loadSuggest,200)});
-	custInput.addEventListener('focus',loadSuggest);
-	custInput.addEventListener('blur',()=>setTimeout(()=>showSuggest(false),150));
-	custInput.addEventListener('keydown',e=>{
-		if(custList.hidden)return;
-		if(e.key==='ArrowDown'){e.preventDefault();moveActive(1)}
-		else if(e.key==='ArrowUp'){e.preventDefault();moveActive(-1)}
-		else if(e.key==='Enter'&&custActive>=0){e.preventDefault();pickCustomer(custList.querySelectorAll('.suggest-row')[custActive].dataset.customer)}
-		else if(e.key==='Escape')showSuggest(false);
+/* ── Customer and Item suggestions (name + ID) ────────── */
+// load(text) returns [{id,name}]; a picked ID fills the search field.
+function setupSuggest(inputId,listId,load){
+	const input=document.getElementById(inputId);
+	const list=document.getElementById(listId);
+	if(!input||!list)return;
+	let timer,seq=0,active=-1;
+	const rowsOf=()=>[...list.querySelectorAll('.suggest-row')];
+	function show(open){
+		list.hidden=!open;
+		input.setAttribute('aria-expanded',open?'true':'false');
+		if(!open)active=-1;
+	}
+	async function suggest(){
+		const mine=++seq;
+		const rows=await load(input.value.trim());
+		if(mine!==seq||document.activeElement!==input)return;
+		active=-1;
+		list.innerHTML=rows.length?rows.map((r,i)=>`<button type="button" class="suggest-row" role="option" id="${listId}-${i}">
+			<span class="suggest-name">${esc(r.name)}</span>
+			<span class="suggest-id">${esc(r.id)}</span>
+		</button>`).join(''):'<div class="suggest-empty">No matches</div>';
+		rowsOf().forEach((el,i)=>{el.dataset.id=rows[i].id});
+		show(true);
+	}
+	function pick(row){
+		clearTimeout(timer);
+		seq++;
+		input.value=row.dataset.id;
+		show(false);
+		applySearch();
+	}
+	function move(step){
+		const rows=rowsOf();
+		if(!rows.length)return;
+		active=(active+step+rows.length)%rows.length;
+		rows.forEach((r,i)=>r.classList.toggle('active',i===active));
+		rows[active].scrollIntoView({block:'nearest'});
+		input.setAttribute('aria-activedescendant',rows[active].id);
+	}
+	input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(suggest,200)});
+	input.addEventListener('focus',suggest);
+	input.addEventListener('blur',()=>setTimeout(()=>show(false),150));
+	input.addEventListener('keydown',e=>{
+		if(list.hidden)return;
+		if(e.key==='ArrowDown'){e.preventDefault();move(1)}
+		else if(e.key==='ArrowUp'){e.preventDefault();move(-1)}
+		else if(e.key==='Enter'&&active>=0){e.preventDefault();pick(rowsOf()[active])}
+		else if(e.key==='Escape')show(false);
 	});
 	// mousedown keeps focus on the input until the pick is made
-	custList.addEventListener('mousedown',e=>{
+	list.addEventListener('mousedown',e=>{
 		const row=e.target.closest('.suggest-row');
-		if(row){e.preventDefault();pickCustomer(row.dataset.customer)}
+		if(row){e.preventDefault();pick(row)}
 	});
 }
+setupSuggest('search-customer','customer-suggest',async txt=>
+	(await get('dms.api.sales_invoice.search_invoice_customers',{txt,kind:state.kind})||[])
+		.map(c=>({id:c.customer,name:c.customer_name||c.customer})));
+setupSuggest('search-item','item-suggest',async txt=>
+	(await get('dms.api.sales_invoice.search_invoice_items',{txt,kind:state.kind})||[])
+		.map(it=>({id:it.item_code,name:it.item_name||it.item_code})));
 document.getElementById('posting-date-filter')?.addEventListener('change',e=>{state.postingDate=e.target.value;resetAndReload()});
 // From/To range wins over Posting Date; dim Posting Date while a range is set.
 function onRangeChange(){
