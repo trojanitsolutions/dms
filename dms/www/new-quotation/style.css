@@ -211,9 +211,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .wh-peek-btn:hover{background:var(--color-primary-hover-tint);color:var(--color-primary)}
 .wh-peek-btn svg{width:11px;height:11px;flex-shrink:0}
 
-/* ── Tablet + Desktop ≥1025px ────────────────────────────── */
-@media(min-width:1025px){
-  body{flex-direction:row;height:100vh;overflow:hidden}
+/* ── Tablet: the whole Cart tab scrolls with the page ────── */
+@media(min-width:768px) and (max-width:1199px),(min-width:768px) and (max-width:1366px) and (pointer:coarse){
+  .cart-items{overflow:visible}
+  .cart-footer{position:static}
+  .date-pair{flex-direction:row}
+  .date-pair .delivery-row{flex:1 1 0;min-width:0}
+}
+@media(min-width:1025px){.items-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ── Desktop ≥1200px (fine pointer) or ≥1367px ───────────── */
+@media(min-width:1200px) and (pointer:fine), (min-width:1367px){
+  /* 100dvh: fit the part of the screen that tablet browser bars leave visible. */
+  body{flex-direction:row;height:100vh;height:100dvh;overflow:hidden}
+  .sidebar{max-height:calc(100dvh - 24px)}
   .bottom-nav{display:none}
   .mob-header{display:none}
   .mob-tabs{display:none}
@@ -292,20 +303,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   .warehouse-row{display:none} /* handled by desktop sidebar filter */
 }
 
-/* ── Tablet expanded sidebar (toggle) ───────────────────── */
-@media(min-width:1025px) and (max-width:1199px){
-  body.sidebar-expanded .sidebar{width:260px}
-  body.sidebar-expanded .brand-text{opacity:1}
-  body.sidebar-expanded .nav-section{display:block}
-  body.sidebar-expanded .nav-link span{opacity:1}
-  body.sidebar-expanded .user-info{opacity:1}
-  body.sidebar-expanded .logout-btn,body.sidebar-expanded .system-btn{opacity:1}
-  body.sidebar-expanded .sidebar-brand{padding:16px 20px}
-  body.sidebar-expanded .sidebar-footer{padding:16px 12px}
-}
-
-/* ── Desktop ≥1200px: full sidebar always shown ─────────── */
-@media(min-width:1200px){
+/* ── Desktop: full sidebar always shown ─────────────────── */
+@media(min-width:1200px) and (pointer:fine), (min-width:1367px){
   .sidebar{width:260px}
   .sidebar-toggle{display:none}
   .sidebar-brand{padding:20px 16px}
@@ -356,3 +355,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .btn-confirm-primary:hover{background:var(--color-primary-dark)}
 
 
+
+/* Keep category and item search visible while scrolling (mobile/tablet only) */
+.catalog-sticky{display:contents}
+@media(max-width:1199px),(max-width:1366px) and (pointer:coarse){
+  .catalog-sticky{display:block;position:sticky;top:44px;z-index:5}
+}

@@ -1,4 +1,4 @@
-const IS_DESKTOP = () => window.innerWidth >= 1025;
+const IS_DESKTOP = () => (window.innerWidth >= 1200 && matchMedia('(pointer: fine)').matches) || window.innerWidth >= 1367;
 const PARTY_TYPES = ['Customer','Lead'];
 let partyType = PARTY_TYPES.includes(window.pageData?.party_type) ? window.pageData.party_type : 'Customer';
 let partyId = window.pageData?.party || window.pageData?.customer || '';
@@ -625,6 +625,7 @@ function resetAddresses(){
   });
   const cb=document.getElementById('shipping-same-checkbox');
   if(cb)cb.checked=true;
+  window.syncAddressPickers?.();
 }
 
 async function loadCustomerAddresses(preloaded){
@@ -649,6 +650,7 @@ async function loadCustomerAddresses(preloaded){
   if(!customerAddresses.length){
     if(billNone)billNone.style.display='block';
     if(shipNone)shipNone.style.display='block';
+    window.syncAddressPickers?.();
     return;
   }
 
@@ -675,6 +677,7 @@ function applyShippingMirror(){
     if(shipSel)shipSel.value=selectedBillingAddress;
   }
   _renderAddressCard(customerAddresses.find(a=>a.name===selectedShippingAddress)||null,'shipping-address-card');
+  window.syncAddressPickers?.();
 }
 
 /* ── Party (Customer / Lead) picker ──────────────────────── */
@@ -692,7 +695,10 @@ function setPartyUI(){
     ?(partyId?`/sales-customer?customer=${encodeURIComponent(partyId)}`:'/sales-customer')
     :'/quotation-history';
   const addr=document.getElementById('addr-section');
-  if(addr)addr.style.display=partyId?'':'none';
+  if(addr)addr.classList.toggle('addr-no-party',!partyId);
+  const addrToggle=document.getElementById('addr-toggle');
+  if(addrToggle)addrToggle.disabled=!partyId;
+  window.syncAddressPickers?.();
   const btn=document.getElementById('create-btn');
   if(btn)btn.disabled=!partyId;
 }
@@ -1065,6 +1071,8 @@ async function createQuotation(){
 	document.getElementById('sidebar-toggle')?.addEventListener('click',()=>{
 		document.body.classList.toggle('sidebar-expanded');
 	});
+	// Initial mobile tab state
+	if(!IS_DESKTOP())setMobTab('catalog');
 	const warehouses=await get('dms.api.sales.get_warehouses');
 	if(warehouses&&warehouses.length){
 		const opts=warehouses.map(w=>{const o=document.createElement('option');o.value=w.name;o.textContent=w.warehouse_name||w.name;return o});

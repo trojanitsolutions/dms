@@ -25,3 +25,41 @@
 .search-wrap .search-clear:hover{background:rgba(0,0,0,.07);color:var(--color-text-primary,#1d1d1f)}
 .search-wrap .search-clear svg{position:static;transform:none;width:14px;height:14px;pointer-events:none}
 .search-wrap input:placeholder-shown + .search-clear{display:none}
+
+/* One toggle for the warehouse, category and search rows. On PC, only the search
+ * row: warehouse and category are in the sidebar there. */
+.tools-head{z-index:7;display:flex;align-items:center;gap:12px;width:100%;height:44px;box-sizing:border-box;flex-shrink:0;
+  padding:0 16px;border:0;border-bottom:1px solid rgba(0,0,0,.08);background:#fff;font:inherit;text-align:left;
+  color:var(--color-text-primary,#1d1d1f);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tools-chevron{flex-shrink:0;width:24px;height:24px;border:1px solid var(--color-card-border,rgba(0,0,0,.1));border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--color-text-secondary,#6b7280);
+  transition:background .15s,color .15s}
+.tools-chevron svg{width:14px;height:14px;display:block;transform:rotate(180deg);transition:transform .2s ease}
+.tools-collapsed .tools-chevron svg{transform:none}
+.tools-head:hover .tools-chevron{background:var(--color-primary,#0071e3);border-color:var(--color-primary,#0071e3);color:#fff}
+.tools-title{flex-shrink:0;font-size:13px;font-weight:600}
+.tools-summary{flex:1;min-width:0;font-size:12.5px;color:var(--color-text-secondary,#6b7280);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools-part + .tools-part::before{content:" · "}
+.catalog-panel:not(.tools-collapsed) .tools-summary{visibility:hidden}
+.catalog-panel.tools-collapsed :is(.warehouse-row,.catalog-sticky,.catalog-top){display:none}
+
+/* Phone and tablet: the toggle stays under the Catalog/Cart tabs while scrolling. */
+@media (max-width:1199px),(max-width:1366px) and (pointer:coarse){
+  .tools-head{position:sticky;top:44px}
+  /* The sticky rows stop below the toggle, which is 44px high. */
+  .catalog-panel .catalog-sticky{top:88px}
+  .catalog-sticky .mob-cat-filter{position:static}
+}
+
+/* PC: while open, the toggle is a round button at the start of the search row. */
+@media (min-width:1200px) and (pointer:fine),(min-width:1367px){
+  .catalog-panel{position:relative}
+  .tools-head{background:rgba(255,255,255,.55)}
+  .tools-context{display:none}
+  .catalog-panel:not(.tools-collapsed) .tools-head{position:absolute;top:22px;left:16px;width:24px;height:24px;padding:0;border:0;
+    background:transparent}
+  .catalog-panel:not(.tools-collapsed) :is(.tools-title,.tools-summary){display:none}
+  .catalog-panel:not(.tools-collapsed) .catalog-top{padding-left:52px}
+}
+@media (prefers-reduced-motion:reduce){.tools-chevron svg{transition:none}}

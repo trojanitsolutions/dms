@@ -285,7 +285,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
 /* ── Desktop >= 1200px (fine pointer) or >= 1367px ───────────── */
 @media(min-width:1200px) and (pointer:fine), (min-width:1367px){
-  body{flex-direction:row;height:100vh;overflow:hidden}
+  /* 100dvh: fit the part of the screen that tablet browser bars leave visible. */
+  body{flex-direction:row;height:100vh;height:100dvh;overflow:hidden}
+  .sidebar{max-height:calc(100dvh - 24px)}
   .bottom-nav{display:none}
   .mob-header{display:none}
   .mob-tabs{display:none}

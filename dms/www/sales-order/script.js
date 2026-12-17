@@ -875,6 +875,7 @@ async function loadCustomerAddresses(){
   if(!customerAddresses.length){
     if(billNone)billNone.style.display='block';
     if(shipNone)shipNone.style.display='block';
+    window.syncAddressPickers?.();
     return;
   }
 
@@ -901,6 +902,7 @@ function applyShippingMirror(){
     if(shipSel)shipSel.value=selectedBillingAddress;
   }
   _renderAddressCard(customerAddresses.find(a=>a.name===selectedShippingAddress)||null,'shipping-address-card');
+  window.syncAddressPickers?.();
 }
 
 /* ── Item detail modal ────────────────────────────────────── */
@@ -1392,6 +1394,9 @@ async function saveSubmittedOrderEdits(){
       const shipAddr=customerAddresses.find(a=>a.name===shippingAddr);
       _renderAddressCard(shipAddr||null,'shipping-address-card');
     }
+    // Keep a shipping address that differs from billing when the order is saved again.
+    shippingSameAsBilling=!shippingAddr||shippingAddr===selectedBillingAddress;
+    applyShippingMirror();
   }
 
   // Apply locking for quotation-derived orders
@@ -1449,9 +1454,10 @@ async function saveSubmittedOrderEdits(){
     const discVal=document.getElementById('order-discount-value');
     if(discType)discType.disabled=true;
     if(discVal)discVal.disabled=true;
-    ['billing-address-select','shipping-address-select'].forEach(id=>{
+    ['billing-address-select','shipping-address-select','shipping-same-checkbox'].forEach(id=>{
       const el=document.getElementById(id);if(el)el.disabled=true;
     });
+    window.syncAddressPickers?.();
 
     if(!IS_DESKTOP())setMobTab('cart');
   }

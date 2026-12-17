@@ -1,0 +1,23 @@
+/* Collapsible bottom bar (phone and tablet layout) of every Sales page.
+ * html.has-bottom-nav is set only while the page shows the bar, so the PC
+ * layout is not affected. */
+.bottom-nav-toggle{display:none}
+.has-bottom-nav .bottom-nav-toggle{position:fixed;z-index:100;left:50%;bottom:calc(var(--bottom-nav-height,58px) - 8px);
+  transform:translateX(-50%);width:56px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--color-card-border,rgba(0,0,0,.1));border-radius:13px;background:#fff;color:var(--color-text-secondary,#6b7280);
+  box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer;transition:bottom .2s ease;-webkit-tap-highlight-color:transparent}
+.bottom-nav-toggle svg{width:18px;height:18px;display:block;transition:transform .2s ease}
+
+.has-bottom-nav .bottom-nav{transition:transform .2s ease,visibility .2s}
+.has-bottom-nav.bottom-nav-collapsed .bottom-nav{transform:translateY(100%);visibility:hidden}
+.has-bottom-nav.bottom-nav-collapsed .bottom-nav-toggle{bottom:calc(4px + env(safe-area-inset-bottom))}
+.bottom-nav-collapsed .bottom-nav-toggle svg{transform:rotate(180deg)}
+
+/* Give the content the space that the pages reserve for the bar (70px). */
+.has-bottom-nav.bottom-nav-collapsed .main,
+.has-bottom-nav.bottom-nav-collapsed .order-wrap{padding-bottom:calc(34px + env(safe-area-inset-bottom))}
+.has-bottom-nav.bottom-nav-collapsed .cart-footer{bottom:calc(34px + env(safe-area-inset-bottom))}
+
+@media (prefers-reduced-motion:reduce){
+  .has-bottom-nav .bottom-nav,.has-bottom-nav .bottom-nav-toggle,.bottom-nav-toggle svg{transition:none}
+}

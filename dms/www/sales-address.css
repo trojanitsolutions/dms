@@ -1,0 +1,57 @@
+/* Billing / Shipping address section (New Order / New Quotation):
+ * one toggle for both addresses, and searchable address lists. All sizes. */
+
+/* ── Toggle header ────────────────────────────────────── */
+/* The chevron is on the left: the notification bell floats over the right corner. */
+.addr-head{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:28px;padding:0;border:0;
+  background:transparent;font:inherit;text-align:left;color:var(--color-text-primary,#1d1d1f);cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.addr-head-title{flex-shrink:0;font-size:13px;font-weight:600}
+.addr-summary{flex:1;min-width:0;display:flex;gap:16px;font-size:12.5px;color:var(--color-text-secondary,#6b7280)}
+.addr-summary-part{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr-summary-part.addr-missing{color:#B45309;font-weight:600}
+.addr-section:not(.addr-collapsed) .addr-summary{visibility:hidden}
+.addr-chevron{flex-shrink:0;width:24px;height:24px;border:1px solid var(--color-card-border,rgba(0,0,0,.1));border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--color-text-secondary,#6b7280);
+  transition:background .15s,color .15s}
+.addr-chevron svg{width:14px;height:14px;display:block;transform:rotate(180deg);transition:transform .2s ease}
+.addr-collapsed .addr-chevron svg{transform:none}
+.addr-head:hover .addr-chevron{background:var(--color-primary,#0071e3);border-color:var(--color-primary,#0071e3);color:#fff}
+@media (pointer:coarse){.addr-head{min-height:44px}}
+@media (max-width:600px){.addr-summary{flex-direction:column;gap:2px}}
+@media (prefers-reduced-motion:reduce){.addr-chevron svg{transition:none}}
+
+.addr-section.addr-collapsed{padding-top:8px;padding-bottom:8px}
+.addr-section.addr-collapsed .addr-col{display:none}
+
+/* New Quotation before a customer or lead is chosen: hint only. */
+.addr-section.addr-no-party{padding-top:8px;padding-bottom:8px}
+.addr-section.addr-no-party .addr-col{display:none}
+.addr-section.addr-no-party .addr-summary{visibility:visible}
+.addr-no-party .addr-head{cursor:default}
+.addr-no-party .addr-chevron{display:none}
+
+/* ── Searchable address list ──────────────────────────── */
+/* Lift the section over the sticky catalog bars while a list is open. */
+.addr-section.addr-searching{position:relative;z-index:8}
+.addr-picker{position:relative}
+.addr-picker[hidden],.addr-results[hidden],.addr-clear[hidden]{display:none}
+.addr-picker select{display:none !important}
+.addr-picker input{width:100%;box-sizing:border-box;padding:11px 40px 11px 14px;border:1.5px solid var(--color-input-border);
+  border-radius:10px;font-size:14px;font-family:inherit;color:var(--color-text-primary,#1d1d1f);outline:none;
+  background:var(--color-bg-surface,#fff);text-overflow:ellipsis;transition:border .15s}
+.addr-picker input:focus{border-color:var(--color-input-focus-border)}
+.addr-picker input:disabled{background:var(--color-gray-100);color:var(--color-text-secondary);cursor:not-allowed}
+.addr-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;border:0;border-radius:50%;
+  background:transparent;color:var(--color-text-secondary,#6b7280);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.addr-clear:hover{background:rgba(0,0,0,.07);color:var(--color-text-primary,#1d1d1f)}
+.addr-clear svg{width:14px;height:14px}
+.addr-results{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;max-height:min(260px,40vh);overflow-y:auto;
+  overscroll-behavior:contain;background:var(--color-bg-surface,#fff);border:1px solid var(--color-card-border,rgba(0,0,0,.1));
+  border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.16)}
+.addr-result{padding:10px 12px;font-size:13px;line-height:1.4;color:var(--color-text-primary,#1d1d1f);cursor:pointer;
+  overflow-wrap:anywhere;border-bottom:1px solid var(--color-card-border,rgba(0,0,0,.08))}
+.addr-result:last-child{border-bottom:0}
+.addr-result:hover,.addr-result.active{background:var(--color-gray-100,#f3f4f6)}
+.addr-result[aria-selected="true"]{font-weight:600}
+.addr-empty{padding:10px 12px;font-size:13px;color:var(--color-text-secondary,#6b7280)}

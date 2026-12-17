@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Create Quotation — Luxury Stationery Field Sales</title>
-<link rel="stylesheet" href="/new-quotation/style.css">
+<link rel="stylesheet" href="/new-quotation/style.css?v=3">
 <link rel="stylesheet" href="/sales-ui.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
 <link rel="stylesheet" href="/sales-glass.css?v=g6">
 <link rel="stylesheet" href="/sales-mobile.css?v=2">
 <link rel="stylesheet" href="/sales-sidebar-collapse.css?v=1">
+<link rel="stylesheet" href="/sales-bottom-nav.css?v=1">
 <script src="/sales-sidebar-collapse.js?v=1"></script>
 <link rel="stylesheet" href="/sales-cart-collapse.css?v=11">
-<link rel="stylesheet" href="/sales-catalog-filter.css?v=2">
+<link rel="stylesheet" href="/sales-catalog-filter.css?v=4">
+<link rel="stylesheet" href="/sales-address.css?v=2">
 </head>
 <body>
 
@@ -103,7 +105,12 @@
 <!-- Main quotation layout -->
 <div class="main-content" id="main-content">
 
-  <section class="addr-section" id="addr-section"{% if not party %} style="display:none"{% endif %}>
+  <section class="addr-section addr-collapsed{% if not party %} addr-no-party{% endif %}" id="addr-section">
+    <button type="button" class="addr-head" id="addr-toggle" aria-expanded="false" aria-controls="addr-section"{% if not party %} disabled{% endif %}>
+      <span class="addr-chevron"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg></span>
+      <span class="addr-head-title">Addresses</span>
+      <span class="addr-summary" id="addr-summary"></span>
+    </button>
     <div class="addr-col" id="billing-addr-col">
       <div class="addr-col-header">
         <label class="addr-col-title">Billing address</label>
@@ -164,6 +171,7 @@
         <option value="">Select warehouse…</option>
       </select>
     </div>
+    <div class="catalog-sticky">
     <!-- Mobile category filter -->
     <div class="mob-cat-filter">
       <select id="mob-cat-select">
@@ -199,6 +207,7 @@
           </label>
         </div>
       </div>
+    </div>
     </div>
     <div class="items-grid" id="items-grid">
       <div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--color-text-secondary)">Loading items…</div>
@@ -324,6 +333,7 @@
     Sign Out
   </a>
 </nav>
+<script src="/sales-bottom-nav.js?v=1"></script>
 
 <!-- Logout Confirmation Modal -->
 <div class="logout-confirm-overlay" id="logout-confirm-overlay">
@@ -374,9 +384,10 @@ window.pageData = {
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
 <script src="/assets/dms/js/glass_datepicker.js?v=d4"></script>
-<script src="/new-quotation/script.js?v=3"></script>
+<script src="/new-quotation/script.js?v=5"></script>
+<script src="/sales-address.js?v=2"></script>
 <script src="/sales-cart-collapse.js?v=10"></script>
-<script src="/sales-catalog-filter.js?v=2"></script>
+<script src="/sales-catalog-filter.js?v=4"></script>
 <script src="/assets/dms/js/quotation_party_modal.js?v=glass2"></script>
 <script src="/assets/dms/js/order_notifications.js?v=n3"></script>
 </body>
